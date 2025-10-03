@@ -1,4 +1,9 @@
-// This function converts the public VAPID key to a Uint8Array
+/**
+ * Converts a VAPID public key from a URL-safe base64 string to a Uint8Array.
+ * This is necessary for the Push API.
+ * @param {string} base64String - The base64 string to convert.
+ * @returns {Uint8Array} The converted Uint8Array.
+ */
 function urlBase64ToUint8Array(base64String) {
     const padding = '='.repeat((4 - base64String.length % 4) % 4);
     const base64 = (base64String + padding)
@@ -16,6 +21,13 @@ function urlBase64ToUint8Array(base64String) {
 
 const PUBLIC_VAPID_KEY = 'BMc7x0HvGeNsI9siIyWEwSmbyPWK9uwSQVkUy9LnQeD-zPhyd1NxS0BbXnpaZFxRYsbnBW_7gxsduH6MyDXf7oo';
 
+/**
+ * Subscribes the user to push notifications.
+ * It checks for browser support, registers a service worker, requests permission,
+ * and sends the subscription to the server.
+ * @async
+ * @returns {Promise<void>} A promise that resolves when the subscription process is complete.
+ */
 export async function subscribeToPush() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
         console.error('Push messaging is not supported');

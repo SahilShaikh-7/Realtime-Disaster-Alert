@@ -10,10 +10,10 @@ const port = process.env.PORT || 8080;
 const app = express();
 app.use(express.json());
 
-// VAPID keys setup
+// VAPID keys should be stored in environment variables for security
 const vapidKeys = {
-    publicKey: 'BMc7x0HvGeNsI9siIyWEwSmbyPWK9uwSQVkUy9LnQeD-zPhyd1NxS0BbXnpaZFxRYsbnBW_7gxsduH6MyDXf7oo',
-    privateKey: 'jreBgN6ijfyYfYfe2Q3Pha2D8vhcatPDdqMto6wGLXs'
+    publicKey: process.env.VAPID_PUBLIC_KEY || 'BMc7x0HvGeNsI9siIyWEwSmbyPWK9uwSQVkUy9LnQeD-zPhyd1NxS0BbXnpaZFxRYsbnBW_7gxsduH6MyDXf7oo',
+    privateKey: process.env.VAPID_PRIVATE_KEY || 'jreBgN6ijfyYfYfe2Q3Pha2D8vhcatPDdqMto6wGLXs'
 };
 webpush.setVapidDetails('mailto:support@example.com', vapidKeys.publicKey, vapidKeys.privateKey);
 
@@ -23,7 +23,12 @@ let notifiedEventIds = new Set();
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
 
-// --- API Routes ---
+/**
+ * @route POST /api/subscribe
+ * @description Subscribes a user for push notifications.
+ * @param {object} req.body - The subscription object from the client.
+ * @returns {object} 201 - A success status message.
+ */
 app.post('/api/subscribe', (req, res) => {
     const subscription = req.body;
     subscriptions.push(subscription);
@@ -31,43 +36,24 @@ app.post('/api/subscribe', (req, res) => {
 });
 
 // --- Static File Serving ---
-// Serve the static files from the React app build directory
 app.use(express.static(path.join(__dirname, '..', 'client', 'dist')));
 
-// Handles any requests that don't match the ones above
+/**
+ * @route GET *
+ * @description Serves the main index.html for all other GET requests.
+ * This is essential for single-page applications (SPAs).
+ * @param {object} req - The request object.
+ * @param {object} res - The response object.
+ */
 app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, '..', 'client', 'dist', 'index.html'));
 });
 
 
-// --- WebSocket Logic ---
-function broadcast(data) { /* ... */ }
-wss.on('connection', (ws) => { /* ... */ });
-
-// --- Push Notification Logic ---
-function sendPushNotifications(event) { /* ... */ }
-
-// --- Data Polling ---
-const pollInterval = 60000;
-setInterval(async () => {
-    console.log('Fetching latest natural events...');
-    const events = await getAllNaturalEvents();
-    broadcast(events);
-    events.forEach(event => {
-        const isSignificant = event.magnitude ? event.magnitude > 4.5 : true;
-        if (!notifiedEventIds.has(event.id) && isSignificant) {
-            sendPushNotifications(event);
-            notifiedEventIds.add(event.id);
-        }
-    });
-}, pollInterval);
-
-// Initial fetch
-getAllNaturalEvents().then(events => {
-    events.forEach(event => notifiedEventIds.add(event.id));
-});
-
-// Re-implementing broadcast and push functions here for clarity
+/**
+ * Broadcasts data to all connected WebSocket clients.
+ * @param {object} data - The data to be sent to clients.
+ */
 function broadcast(data) {
     const jsonData = JSON.stringify(data);
     wss.clients.forEach(client => {
@@ -77,6 +63,10 @@ function broadcast(data) {
     });
 }
 
+/**
+ * Sends push notifications to all subscribed users.
+ * @param {object} event - The event data to be sent in the notification.
+ */
 function sendPushNotifications(event) {
     const payload = JSON.stringify({
         title: `New Disaster Alert: ${event.type}`,
@@ -87,12 +77,52 @@ function sendPushNotifications(event) {
     });
 }
 
+/**
+ * Polls for natural events data at a regular interval.
+ * Fetches events, broadcasts them to clients, and sends push notifications for new significant events.
+ */
+const pollInterval = 60000; // 60 seconds
+setInterval(async () => {
+    console.log('Fetching latest natural events...');
+    try {
+        const events = await getAllNaturalEvents();
+        broadcast(events);
+        events.forEach(event => {
+            const isSignificant = event.magnitude ? event.magnitude > 4.5 : true;
+            if (!notifiedEventIds.has(event.id) && isSignificant) {
+                sendPushNotifications(event);
+                notifiedEventIds.add(event.id);
+            }
+        });
+    } catch (error) {
+        console.error('Error during polling:', error);
+    }
+}, pollInterval);
+
+// Initial data fetch to populate notifiedEventIds
+getAllNaturalEvents().then(events => {
+    events.forEach(event => notifiedEventIds.add(event.id));
+}).catch(error => console.error('Error on initial fetch:', error));
+
+/**
+ * Handles new WebSocket connections.
+ * Sends a welcome message and sets up a handler for when the client disconnects.
+ * @param {WebSocket} ws - The WebSocket instance for the client.
+ */
 wss.on('connection', (ws) => {
   console.log('A new client connected!');
   ws.send(JSON.stringify({ type: 'welcome', message: 'Welcome, new client!' }));
+
+  ws.on('close', () => {
+    console.log('Client has disconnected.');
+  });
 });
 
-
+/**
+ * Starts the HTTP server and listens for connections on the specified port.
+ * @param {number} port - The port number to listen on.
+ * @param {function} callback - A function to execute once the server is listening.
+ */
 server.listen(port, () => {
   console.log(`Server is listening on port ${port}`);
 });

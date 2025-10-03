@@ -3,7 +3,12 @@ const axios = require('axios');
 const EONET_API_URL = 'https://eonet.gsfc.nasa.gov/api/v2.1/events?status=open&days=30';
 const USGS_API_URL = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson';
 
-// Fetches natural events from NASA's EONET API
+/**
+ * Fetches natural events from NASA's EONET API.
+ * @async
+ * @returns {Promise<Array<object>>} A promise that resolves to an array of event objects.
+ * Each object contains id, type, title, location, date, and source.
+ */
 async function fetchEonetEvents() {
     try {
         const response = await axios.get(EONET_API_URL);
@@ -22,7 +27,12 @@ async function fetchEonetEvents() {
     }
 }
 
-// Fetches earthquake data from USGS API
+/**
+ * Fetches earthquake data from USGS API.
+ * @async
+ * @returns {Promise<Array<object>>} A promise that resolves to an array of earthquake objects.
+ * Each object contains id, type, title, location, magnitude, date, and source.
+ */
 async function fetchUsgsEarthquakes() {
     try {
         const response = await axios.get(USGS_API_URL);
@@ -42,7 +52,11 @@ async function fetchUsgsEarthquakes() {
     }
 }
 
-// Generates mock data for event types not covered by the APIs
+/**
+ * Generates mock data for event types not covered by the APIs.
+ * This function is for demonstration purposes.
+ * @returns {Array<object>} An array of mock alert objects.
+ */
 function generateMockAlerts() {
     const mockAlerts = [];
     // Simple chance to create a mock flood alert
@@ -59,7 +73,12 @@ function generateMockAlerts() {
     return mockAlerts;
 }
 
-// Main function to get all events
+/**
+ * Gathers all natural events from various sources (EONET, USGS, and mock data).
+ * It filters out duplicate earthquake events to ensure data integrity.
+ * @async
+ * @returns {Promise<Array<object>>} A promise that resolves to a combined array of all natural event objects.
+ */
 async function getAllNaturalEvents() {
     const eonetEvents = await fetchEonetEvents();
     const usgsEarthquakes = await fetchUsgsEarthquakes();

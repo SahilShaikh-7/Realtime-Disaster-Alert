@@ -22,13 +22,20 @@ const DEFAULT_PREFERENCES = {
     Volcano: true, Flood: true,
 };
 
+/**
+ * The main application component.
+ * Renders the map, disaster data, and user interface elements.
+ * @returns {React.Component} The rendered App component.
+ */
 function App() {
   const [viewState, setViewState] = useState(INITIAL_VIEW_STATE);
   const [wsStatus, setWsStatus] = useState('Disconnected');
   const [disasters, setDisasters] = useState([]);
   const [preferences, setPreferences] = useState(DEFAULT_PREFERENCES);
 
-  // Effect for Geolocation
+  /**
+   * Effect to get the user's geolocation and update the map view state.
+   */
   useEffect(() => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(position => {
@@ -44,7 +51,10 @@ function App() {
     }
   }, []);
 
-  // Effect for WebSocket connection
+  /**
+   * Effect to establish and manage the WebSocket connection.
+   * It handles incoming messages and updates the disasters state.
+   */
   useEffect(() => {
     setWsStatus('Connecting...');
     const ws = new WebSocket('ws://localhost:8080');
@@ -62,10 +72,19 @@ function App() {
     return () => ws.close();
   }, []);
 
+  /**
+   * Handles changes in user preferences for disaster types.
+   * @param {string} type - The type of disaster (e.g., 'Earthquake').
+   * @param {boolean} isChecked - Whether the user has selected this type.
+   */
   const handlePreferenceChange = (type, isChecked) => {
     setPreferences(prev => ({ ...prev, [type]: isChecked }));
   };
 
+  /**
+   * Filters the list of disasters based on user preferences.
+   * @type {Array<object>}
+   */
   const filteredDisasters = useMemo(() => {
     return disasters.filter(d =>
         Object.keys(preferences).some(prefKey =>
@@ -74,6 +93,11 @@ function App() {
     );
   }, [disasters, preferences]);
 
+  /**
+   * Defines the layers to be rendered on the Deck.gl map.
+   * This includes a ScatterplotLayer for the disaster data.
+   * @type {Array<object>}
+   */
   const layers = [
     new ScatterplotLayer({
       id: 'disaster-scatterplot',
